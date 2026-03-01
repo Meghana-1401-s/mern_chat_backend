@@ -4,48 +4,63 @@ const cors = require("cors");
 const mongoose = require("mongoose");
 const http = require("http");
 const socketio = require("socket.io");
+
 const userRouter = require("./routes/userRoutes");
-const socketIo = require("./socket");
 const groupRouter = require("./routes/groupRoutes");
 const messageRouter = require("./routes/messageRoutes");
+const socketIo = require("./socket");
+
 dotenv.config();
 
-const app = express();
+const app = express(); // ✅ Declare FIRST
 const server = http.createServer(app);
+
+// ✅ Proper CORS for Vercel + Localhost
+app.use(
+  cors({
+    origin: [
+      "http://localhost:5173",
+      "https://mernchatfrontendcode.vercel.app"
+    ],
+    credentials: true,
+  })
+);
+
+app.use(express.json());
+
+// ✅ Socket CORS (IMPORTANT)
 const io = socketio(server, {
   cors: {
-    origin: ["http://localhost:5173"],
+    origin: [
+      "http://localhost:5173",
+      "https://mernchatfrontendcode.vercel.app"
+    ],
     methods: ["GET", "POST"],
     credentials: true,
   },
 });
-//middlewares
-app.use(cors());
-app.use(express.json());
-//connect to db
+
+// Connect DB
 mongoose
   .connect(process.env.MONGO_URL)
   .then(() => console.log("Connected to DB"))
   .catch((err) => console.log("Mongodb connected failed", err));
 
-//Initialize
+// Initialize socket
 socketIo(io);
-//our routes
-// app.get("/", (req, res) => {
-//   res.json({
-//     project: "MERN Chat App using Socket.IO",
-//     message: "Welcome to MERN Chat Application",
-//     developedBy: "MasynTech",
-//     website: "www.masynctech.com",
-//   });
-// });
+
+/* 👇 ADD THIS HERE */
+app.get("/", (req, res) => {
+  res.send("API is running 🚀");
+});
+
+// Routes
 app.use("/api/users", userRouter);
 app.use("/api/groups", groupRouter);
 app.use("/api/messages", messageRouter);
 
-//start the server
+// Start server
 const PORT = process.env.PORT || 5001;
 server.listen(PORT, () => {
   console.log(`Server is up and running on port ${PORT}`);
 });
-console.log("Mongo URL:", process.env.MONGO_URL);
